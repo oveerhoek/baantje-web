@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DAY = 864e5, FIRST = 6, LAST = 24;
-let data = null, day = null, opened = null, message = "", offline = false, busy = false;
+let data = null, city = null, day = null, opened = null, message = "", offline = false, busy = false;
 
 // ---- kept on this phone ----
 const keep = {
@@ -9,75 +9,27 @@ const keep = {
   set: (k, v) => { try { v === null ? localStorage.removeItem("baantje." + k) : localStorage.setItem("baantje." + k, v); } catch { /* private window */ } },
 };
 
-// ---- the lock ----
-const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-
-async function keyFrom(password, box) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: bytes(box.salt), iterations: box.rounds}, base, 256);
-  return btoa(String.fromCharCode(...new Uint8Array(bits)));
-}
-
-/** The times, or null when the key does not fit. */
-async function unlock(key, box) {
-  try {
-    const k = await crypto.subtle.importKey("raw", bytes(key), "AES-GCM", false, ["decrypt"]);
-    const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes(box.iv)}, k, bytes(box.data));
-    return JSON.parse(new TextDecoder().decode(plain));
-  } catch { return null; }
-}
-
 async function download() {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   try {
     const r = await fetch("times.json", {cache: "no-cache", signal: stop.signal});
     if (!r.ok) throw new Error(r.status);
-    return await r.json();
+    const found = await r.json();
+    if (!Array.isArray(found.pools)) throw new Error("not the times");
+    return found;
   } finally { clearTimeout(timer); }
 }
 
-$("lock").addEventListener("submit", async e => {
-  e.preventDefault();
-  const button = $("lock").querySelector("button");
-  button.disabled = true;
-  $("wrong").textContent = "Opening…";
-  try {
-    const box = await download();
-    const key = await keyFrom($("password").value.trim(), box);
-    const found = await unlock(key, box);
-    if (found) {
-      keep.set("key", key);
-      keep.set("box", JSON.stringify(box));
-      $("password").value = "";
-      $("password").blur();
-      data = found;
-      offline = false;
-      show();
-    }
-    $("wrong").textContent = found ? "" : "That’s not the password.";
-  } catch {
-    $("wrong").textContent = "Can’t get the times. Is there an internet connection?";
-  }
-  button.disabled = false;
-});
-
 async function refresh(asked) {
-  if (busy || !data) return;
+  if (busy) return;
   busy = true;
   $("refresh").classList.add("busy");
   try {
-    const box = await download(), found = await unlock(keep.get("key") || "", box);
-    if (found) {
-      if (asked) say(found.checked === data.checked ? "No newer times yet" : "Up to date");
-      keep.set("box", JSON.stringify(box));
-      data = found;
-      offline = false;
-    } else { // the password was changed
-      keep.set("key", null);
-      keep.set("box", null);
-      data = null;
-      if ($("details").open) $("details").close();
-    }
+    const found = await download();
+    if (asked) say(data && found.checked === data.checked ? "No newer times yet" : "Up to date");
+    data = found;
+    keep.set("times", JSON.stringify(data));
+    offline = false;
   } catch { offline = true; }
   busy = false;
   $("refresh").classList.remove("busy");
@@ -171,16 +123,35 @@ function heading() {
   $("checked").textContent = message || "Checked " + stamp(data.checked);
 }
 
+const pools = () => data.pools.filter(p => p.cities.includes(city));
+
+/** Which city? Also when the chosen one is no longer there. */
+function choose() {
+  $("ask").textContent = data ? "Where do you want to swim?" : offline
+    ? "Can’t get the times. Is there an internet connection?" : "Loading the times…";
+  $("cities").replaceChildren(...(data ? data.cities : []).map(c => {
+    const n = data.pools.filter(p => p.cities.includes(c)).length;
+    return el("button", {onclick: () => pick(c)}, c, el("small", {}, n === 1 ? "1 pool" : `${n} pools`));
+  }), ...(!data && offline ? [el("button", {onclick: () => { offline = false; choose(); refresh(); }}, "Try again")] : []));
+}
+
+function pick(c) {
+  city = c;
+  if (c) keep.set("city", c);
+  show();
+  scrollTo(0, 0);
+}
+
 function show() {
-  const locked = !data;
-  $("lock").hidden = !locked;
-  $("app").hidden = locked;
-  if (locked) return;
+  const known = !!data && data.cities.includes(city);
+  $("choice").hidden = known;
+  $("app").hidden = !known;
+  if (!known) return choose();
   const days = week();
   if (!days.includes(day)) day = days[0];
   heading();
   $("days").replaceChildren(...days.map((d, n) => {
-    const none = data.pools.every(p => p.days[d] && !p.days[d].unknown && (p.days[d].closed || !(p.days[d].lanes.length + p.days[d].recreational.length)));
+    const none = pools().every(p => p.days[d] && !p.days[d].unknown && (p.days[d].closed || !(p.days[d].lanes.length + p.days[d].recreational.length)));
     return el("button", {class: none ? "none" : "", "aria-current": d === day ? "date" : undefined,
       "aria-label": long(d) + (none ? ", no swimming" : ""), onclick: () => go(d)}, n ? short(d) : "Today", el("b", {}, String(+d.slice(8))));
   }));
@@ -191,10 +162,10 @@ function show() {
   $("notice").textContent = offline ? "No connection, so these are the last times this phone got."
     : "The pools’ websites haven’t been checked yet today. Times may have changed.";
 
-  const lines = data.pools.map(p => line(p, day)).sort((a, b) => a.rank - b.rank || a.order.localeCompare(b.order));
+  const lines = pools().map(p => line(p, day)).sort((a, b) => a.rank - b.rank || a.order.localeCompare(b.order));
   const open = lines.filter(l => l.rank === 0).length;
   $("list").replaceChildren(
-    el("div", {class: "heads"}, el("span"), el("span", {}, "Lanes"), el("span", {}, "Recreational")),
+    el("div", {class: "heads"}, el("button", {id: "city", "aria-label": city + ", choose another city", onclick: () => pick(null)}, city), el("span", {}, "Lanes"), el("span", {}, "Recreational")),
     ...lines.map((l, n) => {
       const last = open && n === open - 1 && n < lines.length - 1;
       return el("button", {class: "line" + (l.rank > 2 ? " shut" : "") + (last ? " last-open" : ""), "aria-haspopup": "dialog", onclick: () => details(l.pool)},
@@ -341,10 +312,12 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => { if (data && !document.hidden) show(); }, 60000);
 addEventListener("online", () => refresh());
 
-(async () => {
+(() => {
   paint();
-  const key = keep.get("key"), box = keep.get("box");
-  if (key && box) data = await unlock(key, JSON.parse(box));
+  keep.set("key", null); // from when the page had a password
+  keep.set("box", null);
+  city = keep.get("city");
+  try { data = JSON.parse(keep.get("times")); } catch { data = null; }
   show();
   refresh();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

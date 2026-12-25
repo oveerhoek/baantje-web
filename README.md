@@ -1,3 +1,7 @@
 # Baantje web
 
-A small private page. `times.json` is encrypted (PBKDF2-SHA256, AES-256-GCM) and is only readable with the password.
+Swimming times in and around Arnhem, Nijmegen and Breda, from the pools' own websites, on one page. `times.json` is
+updated every morning.
+
+This is a hobby project. It is not an official timetable of these swimming pools, and times can be wrong or out of
+date. Check the pool's own website before you go.

@@ -19,14 +19,13 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<form id="lock" hidden>
+<div id="choice" hidden>
   <img src="icon-192.png" alt="" width="88" height="88">
   <h1>Baantje</h1>
-  <label for="password">Password</label>
-  <input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-  <p id="wrong" role="alert"></p>
-  <button class="main">Open</button>
-</form>
+  <p id="ask" role="status">Loading the times…</p>
+  <div id="cities"></div>
+  <p class="hobby">Baantje is a hobby project. It is not an official timetable of these swimming pools, and times can be wrong or out of date. Check the pool’s own website before you go.</p>
+</div>
 
 <div id="app" hidden>
   <header>
@@ -44,6 +43,7 @@
   <nav id="days" aria-label="Days"></nav>
   <p id="notice" hidden></p>
   <main id="list"></main>
+  <p class="hobby">Hobby project, not an official timetable of these swimming pools. Check the pool’s own website before you go.</p>
 </div>
 
 <dialog id="details" aria-labelledby="name">
