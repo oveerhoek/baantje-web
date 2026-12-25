@@ -57,19 +57,24 @@ const week = () => Array.from({length: 8}, (_, n) => later(now().date, n));
 
 // ---- what the times mean ----
 function tag(s) {
-  const known = /^(family|women|men|warm|pass)\b/.exec(s.note);
-  return known ? known[1] : s.restricted ? "limited" : "";
+  for (const [word, short] of [["women", "women"], ["family", "family"], ["holders", "pass"], ["parents", "parents"],
+    ["adults", "adults"], ["warm", "warm"], ["small pool", "small"]]) if (s.note.includes(word)) return short;
+  return "";
 }
 
-/** Sessions for the same people that touch or overlap, as one. */
+/** Sessions that touch or overlap, as one; those for some people only are left out when everyone can swim then.
+ *  The same as Timetable.spans() in the app. */
 function merged(sessions) {
-  const all = [];
-  for (const s of [...sessions].sort((a, b) => a.start.localeCompare(b.start))) {
-    const t = tag(s), same = all.find(x => x.tag === t && x.restricted === s.restricted && s.start <= x.end);
-    if (same) same.end = same.end > s.end ? same.end : s.end;
-    else all.push({start: s.start, end: s.end, restricted: s.restricted, tag: t});
-  }
-  return all;
+  const open = [], some = [];
+  const join = (all, s) => {
+    const t = tag(s), same = all.find(x => (!s.restricted || x.tag === t) && s.start >= x.start && s.start <= x.end);
+    if (!same) return all.push({start: s.start, end: s.end, restricted: s.restricted, tag: t});
+    if (s.end > same.end) same.end = s.end;
+    if (!s.restricted && same.tag !== t) same.tag = "";
+  };
+  for (const s of sessions) if (!s.restricted) join(open, s);
+  for (const s of sessions) if (s.restricted && !open.some(x => s.start >= x.start && s.end <= x.end)) join(some, s);
+  return [...open, ...some].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
 
 const everyone = d => [...d.lanes, ...d.recreational].filter(s => !s.restricted).map(s => s.start).sort();
@@ -159,8 +164,13 @@ function show() {
   if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + chosen.offsetWidth / 2;
   const old = data.checked.slice(0, 10) < days[0];
   $("notice").hidden = !offline && !old;
-  $("notice").textContent = offline ? "No connection, so these are the last times this phone got."
-    : "The pools’ websites haven’t been checked yet today. Times may have changed.";
+  const from = data.checked.slice(0, 10), ago = Math.round((Date.parse(days[0]) - Date.parse(from)) / DAY);
+  const when = `${format(from, {day: "numeric", month: "long"})}, ${ago} days ago`;
+  $("notice").textContent = ago >= 2
+    ? offline ? `No connection. These times are from ${when}, and may have changed.`
+      : `The pools’ websites were last checked on ${when}. Times may have changed.`
+    : offline ? "No connection, so these are the last times this phone got."
+      : "The pools’ websites haven’t been checked yet today. Times may have changed.";
 
   const lines = pools().map(p => line(p, day)).sort((a, b) => a.rank - b.rank || a.order.localeCompare(b.order));
   const open = lines.filter(l => l.rank === 0).length;
@@ -199,7 +209,8 @@ function bar(sessions, time) {
   const s = svg("svg", {class: "bar", "aria-hidden": "true"});
   s.append(svg("rect", {class: "track", x: 0, y: 4, width: "100%", height: 10, rx: 3}));
   for (const x of [...sessions].sort((a, b) => b.restricted - a.restricted)) {
-    s.append(svg("rect", {class: x.restricted ? "part" : live(x, time) ? "live" : "free", x: at(x.start) + "%",
+    const over = time && x.end <= time;
+    s.append(svg("rect", {class: x.restricted || over ? "part" : live(x, time) ? "live" : "free", x: at(x.start) + "%",
       y: x.restricted ? 7 : 4, width: at(x.end) - at(x.start) + "%", height: x.restricted ? 4 : 10, rx: x.restricted ? 1 : 3}));
   }
   for (const h of [9, 12, 15, 18, 21]) s.append(svg("text", {x: at(String(h).padStart(2, "0") + ":00") + "%", y: 29}, h));
