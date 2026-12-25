@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baantje</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Baantje">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<form id="lock" hidden>
+  <img src="icon-192.png" alt="" width="88" height="88">
+  <h1>Baantje</h1>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <p id="wrong" role="alert"></p>
+  <button class="main">Open</button>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <div class="titles">
+      <h1 id="title"></h1>
+      <p id="checked" role="status"></p>
+    </div>
+    <button id="look" class="icon" aria-label="Light or dark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+    </button>
+    <button id="refresh" class="icon" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4M20 4v5.4h-5.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </header>
+  <nav id="days" aria-label="Days"></nav>
+  <p id="notice" hidden></p>
+  <main id="list"></main>
+</div>
+
+<dialog id="details" aria-labelledby="name">
+  <div class="grip" aria-hidden="true"></div>
+  <button class="icon close" id="close" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
+  </button>
+  <div id="content"></div>
+</dialog>
+
+<dialog id="looks" aria-label="Light or dark" tabindex="-1" autofocus>
+  <button data-look="">Same as phone</button>
+  <button data-look="light">Light</button>
+  <button data-look="dark">Dark</button>
+</dialog>
+</body>
+</html>
