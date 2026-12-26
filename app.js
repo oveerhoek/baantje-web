@@ -57,8 +57,10 @@ const week = () => Array.from({length: 8}, (_, n) => later(now().date, n));
 
 // ---- what the times mean ----
 function tag(s) {
-  for (const [word, short] of [["women", "women"], ["family", "family"], ["holders", "pass"], ["parents", "parents"],
-    ["adults", "adults"], ["warm", "warm"], ["small pool", "small"]]) if (s.note.includes(word)) return short;
+  const over = /adults (\d\d\+)/.exec(s.note);
+  if (over && !s.note.includes("women")) return (s.note.includes("families and") ? "fam&" : "") + over[1];
+  for (const [word, short] of [["women", "women"], ["girls", "girls"], ["older adults", "older"], ["family", "family"], ["holders", "pass"], ["parents", "parents"],
+    ["adults", "adults"], ["low-stimulus", "quiet"], ["warm", "warm"], ["small pool", "small"]]) if (s.note.includes(word)) return short;
   return "";
 }
 
