@@ -242,6 +242,9 @@ function fill() {
         el("small", {}, [on ? "now" : gone ? "over" : "", s.note].filter(Boolean).join(" · ")));
     }));
   }
+  if (pool.notice && !(d && (d.closed + d.unknown).includes(pool.notice))) { // not twice
+    parts.push(el("div", {class: "announced"}, el("small", {}, "On the pool’s website"), el("p", {lang: "nl"}, pool.notice)));
+  }
   const next = line(pool, day).next;
   if (next) parts.push(el("div", {class: "pills"}, el("button", {class: "pill", onclick: () => go(next.date)}, nextText(next))));
   parts.push(el("div", {class: "pills"},

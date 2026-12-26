@@ -105,6 +105,8 @@ dialog::backdrop { background: #0008; }
 .bar .part { fill: var(--soft); } .bar .clock { fill: var(--text); }
 .session { margin-top: .3rem; font-size: 1.08rem; }
 .session small { font-size: .92rem; color: var(--soft); margin-left: .5rem; font-weight: 400; }
+.announced { background: var(--notice); border-radius: .9rem; padding: .7rem .9rem; margin-top: 1.1rem; }
+.announced small { color: var(--soft); }
 .pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .pill {
   flex: 1 1 auto; min-height: 2.9rem; padding: .5rem .9rem; border-radius: 2rem; background: var(--fill); color: var(--text);
